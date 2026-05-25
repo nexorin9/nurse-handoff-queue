@@ -1,0 +1,50 @@
+[
+  {
+    "dept_id": "ICU-3",
+    "dept_name": "ICU三病区",
+    "c": 2,
+    "lambda": 10.0,
+    "mu": 12.0,
+    "traffic_intensity": 0.42,
+    "expected_Lq": 0.21,
+    "expected_Wq_minutes": 1.26,
+    "expected_rho": 0.42,
+    "scenario": "正常场景，利用率42%"
+  },
+  {
+    "dept_id": "NICU-2",
+    "dept_name": "新生儿科二病区",
+    "c": 3,
+    "lambda": 8.0,
+    "mu": 15.0,
+    "traffic_intensity": 0.18,
+    "expected_Lq": 0.01,
+    "expected_Wq_minutes": 0.09,
+    "expected_rho": 0.18,
+    "scenario": "正常场景，利用率18%（新生儿科护士充足）"
+  },
+  {
+    "dept_id": "SURG-5",
+    "dept_name": "外科五病区",
+    "c": 2,
+    "lambda": 4.0,
+    "mu": 6.0,
+    "traffic_intensity": 0.33,
+    "expected_Lq": 0.12,
+    "expected_Wq_minutes": 1.8,
+    "expected_rho": 0.33,
+    "scenario": "正常场景，利用率33%"
+  },
+  {
+    "dept_id": "EMER-1",
+    "dept_name": "急诊一病区",
+    "c": 2,
+    "lambda": 8.0,
+    "mu": 3.5,
+    "traffic_intensity": 1.14,
+    "expected_Lq": 5.2,
+    "expected_Wq_minutes": 39.0,
+    "expected_rho": 1.0,
+    "scenario": "边界场景，利用率超过100%（系统过载）"
+  }
+]

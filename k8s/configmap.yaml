@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nurse-handoff-configmap
+data:
+  WECOM_THRESHOLD_RHO: "0.85"
+  NODE_ENV: "production"

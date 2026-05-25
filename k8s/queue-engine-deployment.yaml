@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: queue-engine-deployment
+  labels:
+    app: queue-engine
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: queue-engine
+  template:
+    metadata:
+      labels:
+        app: queue-engine
+    spec:
+      containers:
+        - name: queue-engine
+          image: nurse-handoff-queue:queue-engine
+          ports:
+            - containerPort: 8080
+              name: http
+          args: ["--server", "--port", "8080"]
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "100m"
+            limits:
+              memory: "128Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3

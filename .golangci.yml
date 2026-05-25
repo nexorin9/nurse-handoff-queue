@@ -1,0 +1,13 @@
+version: "2"
+linters:
+  enable:
+    - govet
+    - golint
+    - gofmt
+    - misspell
+  settings:
+    golint:
+      min-confidence: 0.8
+  issues:
+    exclude-files:
+      - "**/*.pb.go"

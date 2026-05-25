@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  queue-engine:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    image: nurse-handoff-queue:queue-engine
+    container_name: queue-engine
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data:ro
+    networks:
+      - nurse-handoff-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    command: ["/usr/local/bin/queue-engine", "--server", "--port", "8080"]
+
+  api-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    image: nurse-handoff-queue:api-server
+    container_name: api-server
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - QUEUE_ENGINE_URL=http://queue-engine:8080
+      - QUEUE_ENGINE_HEALTH_URL=http://queue-engine:8080/health
+      - PORT=3000
+      - WECOM_WEBHOOK_URL=${WECOM_WEBHOOK_URL:-}
+      - WECOM_THRESHOLD_RHO=${WECOM_THRESHOLD_RHO:-0.85}
+      - API_KEY=${API_KEY:-}
+    volumes:
+      - ./templates:/app/templates:ro
+      - api-logs:/app/logs
+    networks:
+      - nurse-handoff-net
+    restart: unless-stopped
+    depends_on:
+      queue-engine:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    command: ["node", "/app/dist/api/server.js"]
+
+networks:
+  nurse-handoff-net:
+    driver: bridge
+
+volumes:
+  api-logs:

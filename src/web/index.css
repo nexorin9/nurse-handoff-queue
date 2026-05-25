@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Responsive styles */
+@media (max-width: 767px) {
+  /* Mobile adjustments */
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Print styles */
+@media print {
+  .mobile-nav,
+  .hide-on-print {
+    display: none !important;
+  }
+
+  body {
+    background: white;
+  }
+}

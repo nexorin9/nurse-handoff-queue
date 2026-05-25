@@ -1,0 +1,345 @@
+openapi: 3.0.3
+info:
+  title: NurseHandoff-Queue API
+  description: 护理交班排队论态势屏 REST API
+  version: 1.0.0
+  contact:
+    name: Project Author
+servers:
+  - url: http://localhost:3000
+    description: 本地开发服务器
+paths:
+  /api/health:
+    get:
+      summary: 健康检查
+      description: 检查 API 服务和 Golang 引擎状态
+      tags:
+        - System
+      responses:
+        '200':
+          description: 服务正常
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  timestamp:
+                    type: string
+                  golangEngine:
+                    type: string
+
+  /api/dept-metrics:
+    post:
+      summary: 获取病区排队指标
+      description: 计算单个病区的排队论指标
+      tags:
+        - Metrics
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeptInput'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeptMetrics'
+
+  /api/calculate-batch:
+    post:
+      summary: 批量计算多病区指标
+      tags:
+        - Metrics
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/DeptInput'
+      responses:
+        '200':
+          description: 批量计算成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DeptMetrics'
+                  total:
+                    type: integer
+                  successful:
+                    type: integer
+                  failed:
+                    type: integer
+
+  /api/dept-metrics/csv:
+    get:
+      summary: 导出 CSV 报表
+      tags:
+        - Export
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: data
+          in: query
+          required: true
+          schema:
+            type: string
+            description: URL编码的 DeptMetrics JSON 数组
+      responses:
+        '200':
+          description: CSV 文件
+          content:
+            text/csv:
+              schema:
+                type: string
+
+  /api/dept-metrics/printable:
+    get:
+      summary: 获取可打印 HTML 报表
+      tags:
+        - Export
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: data
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: HTML 报表
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /api/dept-metrics/report:
+    get:
+      summary: 获取格式化文本报告
+      tags:
+        - Export
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: data
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 文本报告
+          content:
+            text/plain:
+              schema:
+                type: string
+
+  /api/alerts/history:
+    get:
+      summary: 获取告警历史
+      tags:
+        - Alerts
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+        - name: deptId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 告警历史列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlertRecord'
+
+    delete:
+      summary: 清空告警历史
+      tags:
+        - Alerts
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: 成功
+
+  /api/push/config:
+    post:
+      summary: 配置企业微信推送
+      tags:
+        - Push
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                webhookUrl:
+                  type: string
+                thresholdRho:
+                  type: number
+                dryRun:
+                  type: boolean
+      responses:
+        '200':
+          description: 配置成功
+
+  /api/push/test:
+    post:
+      summary: 测试 Webhook 连接
+      tags:
+        - Push
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                webhookUrl:
+                  type: string
+      responses:
+        '200':
+          description: 测试成功
+
+  /api/push/trigger:
+    post:
+      summary: 手动触发告警推送
+      tags:
+        - Push
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                metrics:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/DeptMetrics'
+      responses:
+        '200':
+          description: 推送完成
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API 密钥认证
+
+  schemas:
+    DeptInput:
+      type: object
+      required:
+        - deptId
+        - events
+      properties:
+        deptId:
+          type: string
+          description: 病区ID
+        deptName:
+          type: string
+          description: 病区名称
+        c:
+          type: integer
+          description: 护士数量
+          default: 1
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/HandoffEvent'
+
+    HandoffEvent:
+      type: object
+      required:
+        - arrivalTime
+        - startTime
+        - endTime
+      properties:
+        handoverId:
+          type: string
+        nurseId:
+          type: string
+        arrivalTime:
+          type: string
+          format: date-time
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+
+    DeptMetrics:
+      type: object
+      properties:
+        deptId:
+          type: string
+        deptName:
+          type: string
+        c:
+          type: integer
+        rho:
+          type: number
+          description: 护士利用率
+        avgQueueLength:
+          type: number
+          description: 平均队长 Lq
+        avgWaitTime:
+          type: number
+          description: 平均等待时长（秒）
+        busyProbability:
+          type: number
+          description: 系统繁忙概率
+
+    AlertRecord:
+      type: object
+      properties:
+        deptId:
+          type: string
+        deptName:
+          type: string
+        utilization:
+          type: number
+        avgQueueLength:
+          type: number
+        avgWaitTime:
+          type: number
+        timestamp:
+          type: number
+        sent:
+          type: boolean
